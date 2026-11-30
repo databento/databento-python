@@ -19,10 +19,15 @@ import pyarrow.parquet as pq
 import pytest
 from databento_dbn import UNDEF_PRICE
 from databento_dbn import UNDEF_TIMESTAMP
+from databento_dbn import Action
+from databento_dbn import CMBP1Msg
 from databento_dbn import Compression
 from databento_dbn import DBNRecord
 from databento_dbn import MBOMsg
+from databento_dbn import Metadata
+from databento_dbn import RType
 from databento_dbn import Schema
+from databento_dbn import Side
 from databento_dbn import SType
 
 import databento
@@ -1662,6 +1667,44 @@ def test_dbnstore_to_ndarray_with_schema(
     # Assert
     for i, row in enumerate(actual):
         assert row == expected[i]
+
+
+def test_dbnstore_to_ndarray_tcbbo() -> None:
+    """
+    Test that to_ndarray uses the CMBP1Msg layout for TCBBO data.
+    """
+    # Arrange
+    metadata = Metadata(
+        dataset=Dataset.GLBX_MDP3,
+        schema=Schema.TCBBO,
+        start=1_764_288_000_000_000_000,
+        stype_in=SType.RAW_SYMBOL,
+        stype_out=SType.INSTRUMENT_ID,
+        symbols=[],
+        partial=[],
+        not_found=[],
+        mappings=[],
+    )
+    record = CMBP1Msg(
+        rtype=RType.TCBBO,
+        publisher_id=1,
+        instrument_id=1,
+        ts_event=1_764_288_000_000_000_000,
+        price=1_000_000_000_000,
+        size=1,
+        action=Action.TRADE,
+        side=Side.BID,
+        ts_recv=1_764_288_000_000_000_000,
+        ts_in_delta=25_000,
+    )
+    dbnstore = DBNStore.from_bytes(bytes(metadata.encode()) + bytes(record))
+
+    # Act
+    array = dbnstore.to_ndarray()
+
+    # Assert
+    assert array["action"][0] == b"T"
+    assert array["ts_in_delta"][0] == 25_000
 
 
 def test_dbnstore_to_ndarray_with_count_empty(

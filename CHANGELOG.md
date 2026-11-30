@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.91.1 - Upcoming
+
+#### Bug fixes
+- Fixed missing `action` and `ts_in_delta` fields in `DBNStore.to_ndarray()` for TCBBO data
+
 ## 0.91.0 - 2026-11-27
 
 #### Enhancements
@@ -42,6 +47,8 @@
   are strings instead of datetimes with the current date. Decimal columns such as
   `ratio_old` and `ratio_new` are always floats. Columns with no values will have the
   `object` dtype (credit: @JeetuSK0808)
+- With `pandas` 3, `DBNStore.to_df()` returns the `symbol` column with the `str` dtype,
+  so an unmapped instrument's `symbol` is `NaN` instead of `None`
 
 #### Bug fixes
 - Fixed `DBNStore.to_df()` raising an error for DBN data with `ts_out` and omitting the

@@ -41,7 +41,7 @@ SCHEMA_STRUCT_MAP: Final[dict[Schema, type[DBNRecord]]] = {
     Schema.CMBP_1: CMBP1Msg,
     Schema.CBBO_1S: CBBOMsg,
     Schema.CBBO_1M: CBBOMsg,
-    Schema.TCBBO: CBBOMsg,
+    Schema.TCBBO: CMBP1Msg,
     Schema.BBO_1S: BBOMsg,
     Schema.BBO_1M: BBOMsg,
 }
@@ -63,7 +63,7 @@ SCHEMA_STRUCT_MAP_V2: Final[dict[Schema, type[DBNRecord]]] = {
     Schema.CMBP_1: v2.CMBP1Msg,
     Schema.CBBO_1S: v2.CBBOMsg,
     Schema.CBBO_1M: v2.CBBOMsg,
-    Schema.TCBBO: v2.CBBOMsg,
+    Schema.TCBBO: v2.CMBP1Msg,
     Schema.BBO_1S: v2.BBOMsg,
     Schema.BBO_1M: v2.BBOMsg,
 }
@@ -85,7 +85,7 @@ SCHEMA_STRUCT_MAP_V1: Final[dict[Schema, type[DBNRecord]]] = {
     Schema.CMBP_1: v1.CMBP1Msg,
     Schema.CBBO_1S: v1.CBBOMsg,
     Schema.CBBO_1M: v1.CBBOMsg,
-    Schema.TCBBO: v1.CBBOMsg,
+    Schema.TCBBO: v1.CMBP1Msg,
     Schema.BBO_1S: v1.BBOMsg,
     Schema.BBO_1M: v1.BBOMsg,
 }
