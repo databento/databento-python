@@ -836,15 +836,13 @@ class DBNStore:
         ------
         ValueError
             If the schema for the array cannot be determined.
+            If `schema` does not match the schema of the DBN data.
 
         """
         compression = validate_enum(compression, Compression, "compression")
         schema = validate_maybe_enum(schema, Schema, "schema")
         file_path = validate_file_write_path(path, "path", exist_ok=mode == "w")
-        if schema is None:
-            if self.schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
-            schema = self.schema
+        schema = self._resolve_schema(schema)
 
         with open(file_path, f"{mode}b") as output:
             self._transcode(
@@ -932,15 +930,13 @@ class DBNStore:
         ------
         ValueError
             If the DBN schema is unspecified and cannot be determined.
+            If `schema` does not match the schema of the DBN data.
 
         """
         price_type = validate_enum(price_type, PriceType, "price_type")
         tz = _validate_tz(tz, pretty_ts)
         schema = validate_maybe_enum(schema, Schema, "schema")
-        if schema is None:
-            if self.schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
-            schema = self.schema
+        schema = self._resolve_schema(schema)
 
         batches = self._arrow_batches(
             pretty_px=price_type == PriceType.FLOAT,
@@ -1058,6 +1054,7 @@ class DBNStore:
             If polars is not installed.
         ValueError
             If the DBN schema is unspecified and cannot be determined.
+            If `schema` does not match the schema of the DBN data.
             If both `count` and `lazy` are set.
 
         """
@@ -1073,10 +1070,7 @@ class DBNStore:
         price_type = validate_enum(price_type, PriceType, "price_type")
         tz = _validate_tz(tz, pretty_ts)
         schema = validate_maybe_enum(schema, Schema, "schema")
-        if schema is None:
-            if self.schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
-            schema = self.schema
+        schema = self._resolve_schema(schema)
 
         def arrow_batches(reader: IO[bytes] | None = None) -> pa.RecordBatchStreamReader:
             return self._arrow_batches(
@@ -1168,6 +1162,7 @@ class DBNStore:
             If an incorrect price type is specified.
             If `pretty_ts` is `False`.
             If the DBN schema is unspecified and cannot be determined.
+            If `schema` does not match the schema of the DBN data.
 
         """
         file_path = validate_file_write_path(path, "path", exist_ok=mode == "w")
@@ -1179,10 +1174,7 @@ class DBNStore:
             raise ValueError("`pretty_ts=False` is not supported")
 
         schema = validate_maybe_enum(schema, Schema, "schema")
-        if schema is None:
-            if self.schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
-            schema = self.schema
+        schema = self._resolve_schema(schema)
 
         pretty_px = price_type == PriceType.FLOAT
         reader = self.reader
@@ -1307,16 +1299,14 @@ class DBNStore:
         ------
         ValueError
             If the schema for the array cannot be determined.
+            If `schema` does not match the schema of the DBN data.
 
         """
         compression = validate_enum(compression, Compression, "compression")
         schema = validate_maybe_enum(schema, Schema, "schema")
         file_path = validate_file_write_path(path, "path", exist_ok=mode == "w")
 
-        if schema is None:
-            if self.schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
-            schema = self.schema
+        schema = self._resolve_schema(schema)
 
         with open(file_path, f"{mode}b") as output:
             self._transcode(
@@ -1372,16 +1362,16 @@ class DBNStore:
         ------
         ValueError
             If the DBN schema is unspecified and cannot be determined.
+            If `schema` does not match the schema of the DBN data.
 
         """
         schema = validate_maybe_enum(schema, Schema, "schema")
+        schema = self._resolve_schema(schema)
         ndarray_iter: NDArrayIterator
 
         if self.schema is None:
             # If schema is None, we're handling heterogeneous data from the live client
             # This is less performant because the records of a given schema are not contiguous in memory
-            if schema is None:
-                raise ValueError("a schema must be specified for mixed DBN data")
 
             # Always use the latest since DBNStore iteration upgrades
             schema_struct = SCHEMA_STRUCT_MAP[schema]
@@ -1401,19 +1391,15 @@ class DBNStore:
             )
         else:
             # If schema is set, we're handling homogeneous historical data
-            schema_struct = self._schema_struct_map[self.schema]
+            schema_struct = self._schema_struct_map[schema]
             schema_dtype = schema_struct._dtypes
 
-            if schema is not None and schema != self.schema:
-                # This is to maintain identical behavior with NDArrayBytesIterator
-                ndarray_iter = iter([np.empty([0, 1], dtype=schema_dtype)])
-            else:
-                ndarray_iter = NDArrayStreamIterator(
-                    reader=self.reader,
-                    dtype=schema_dtype,
-                    offset=self._metadata_length,
-                    count=count,
-                )
+            ndarray_iter = NDArrayStreamIterator(
+                reader=self.reader,
+                dtype=schema_dtype,
+                offset=self._metadata_length,
+                count=count,
+            )
 
         if count is None:
             return next(ndarray_iter, np.empty([0, 1], dtype=schema_dtype))
@@ -1449,6 +1435,17 @@ class DBNStore:
 
         _warn_if_truncated(transcoder)
         transcoder.flush()
+
+    def _resolve_schema(self, schema: Schema | None) -> Schema:
+        if self.schema is None:
+            if schema is None:
+                raise ValueError("a schema must be specified for mixed DBN data")
+            return schema
+        if schema is not None and schema != self.schema:
+            raise ValueError(
+                f"cannot convert `{self.schema}` DBN data to the `{schema}` schema",
+            )
+        return self.schema
 
     def _symbol_interval_map(
         self,

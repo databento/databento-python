@@ -1,6 +1,20 @@
 # Changelog
 
-## 0.91.1 - Upcoming
+## 0.92.0 - Upcoming
+
+#### Enhancements
+- Upgraded `databento-dbn` to 0.76.0:
+  - Fixed Arrow and Parquet encoding of timestamps above i64::MAX, which wrapped to
+    negative values instead of being null
+  - Fixed Python `Transcoder` dropping records with a different rtype than the schema
+    when transcoding single-schema DBN to Arrow or Parquet, such as `ohlcv-1m` records
+    with the deprecated `0x11` rtype
+
+#### Breaking changes
+- `DBNStore.to_df()`, `to_pl()`, `to_parquet()`, `to_ndarray()`, `to_csv()`, and
+  `to_json()` now raise a `ValueError` when `schema` differs from the schema of
+  the DBN metadata header. Previously these returned an empty result. Mixed-schema data
+  is unaffected
 
 #### Bug fixes
 - Fixed missing `action` and `ts_in_delta` fields in `DBNStore.to_ndarray()` for TCBBO data
