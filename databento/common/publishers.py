@@ -1548,6 +1548,10 @@ class Publisher(StrEnum):
         HKEX - Hong Kong Securities Exchange (Unreleased).
     XHKF_OMDD_XHKF
         HKEX - Hong Kong Futures Exchange (Unreleased).
+    XHKG_OMDC_XOFF
+        HKEX - Hong Kong Securities Exchange - Off-Market Trades (Unreleased).
+    XHKF_OMDD_XOFF
+        HKEX - Hong Kong Futures Exchange - Off-Market Trades (Unreleased).
 
     """
 
@@ -1706,6 +1710,8 @@ class Publisher(StrEnum):
     DBIX_CORE_CDEF = "DBIX.CORE.CDEF"
     XHKG_OMDC_XHKG = "XHKG.OMDC.XHKG"
     XHKF_OMDD_XHKF = "XHKF.OMDD.XHKF"
+    XHKG_OMDC_XOFF = "XHKG.OMDC.XOFF"
+    XHKF_OMDD_XOFF = "XHKF.OMDD.XOFF"
 
     @classmethod
     def from_int(cls, value: int) -> Publisher:
@@ -2022,6 +2028,10 @@ class Publisher(StrEnum):
             return Publisher.XHKG_OMDC_XHKG
         if value == 155:
             return Publisher.XHKF_OMDD_XHKF
+        if value == 156:
+            return Publisher.XHKG_OMDC_XOFF
+        if value == 157:
+            return Publisher.XHKF_OMDD_XOFF
         raise ValueError(f"Integer value {value} does not correspond with any Publisher variant")
 
     def to_int(self) -> int:
@@ -2338,6 +2348,10 @@ class Publisher(StrEnum):
             return 154
         if self == Publisher.XHKF_OMDD_XHKF:
             return 155
+        if self == Publisher.XHKG_OMDC_XOFF:
+            return 156
+        if self == Publisher.XHKF_OMDD_XOFF:
+            return 157
         raise ValueError("Invalid Publisher")
 
     @property
@@ -2655,6 +2669,10 @@ class Publisher(StrEnum):
             return Venue.XHKG
         if self == Publisher.XHKF_OMDD_XHKF:
             return Venue.XHKF
+        if self == Publisher.XHKG_OMDC_XOFF:
+            return Venue.XOFF
+        if self == Publisher.XHKF_OMDD_XOFF:
+            return Venue.XOFF
         raise ValueError("Unexpected Publisher value")
 
     @property
@@ -2971,6 +2989,10 @@ class Publisher(StrEnum):
         if self == Publisher.XHKG_OMDC_XHKG:
             return Dataset.XHKG_OMDC
         if self == Publisher.XHKF_OMDD_XHKF:
+            return Dataset.XHKF_OMDD
+        if self == Publisher.XHKG_OMDC_XOFF:
+            return Dataset.XHKG_OMDC
+        if self == Publisher.XHKF_OMDD_XOFF:
             return Dataset.XHKF_OMDD
         raise ValueError("Unexpected Publisher value")
 
@@ -3289,4 +3311,8 @@ class Publisher(StrEnum):
             return "HKEX - Hong Kong Securities Exchange (Unreleased)"
         if self == Publisher.XHKF_OMDD_XHKF:
             return "HKEX - Hong Kong Futures Exchange (Unreleased)"
+        if self == Publisher.XHKG_OMDC_XOFF:
+            return "HKEX - Hong Kong Securities Exchange - Off-Market Trades (Unreleased)"
+        if self == Publisher.XHKF_OMDD_XOFF:
+            return "HKEX - Hong Kong Futures Exchange - Off-Market Trades (Unreleased)"
         raise ValueError("Unexpected Publisher value")

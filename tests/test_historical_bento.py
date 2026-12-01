@@ -19,10 +19,15 @@ import pyarrow.parquet as pq
 import pytest
 from databento_dbn import UNDEF_PRICE
 from databento_dbn import UNDEF_TIMESTAMP
+from databento_dbn import Action
+from databento_dbn import CMBP1Msg
 from databento_dbn import Compression
 from databento_dbn import DBNRecord
 from databento_dbn import MBOMsg
+from databento_dbn import Metadata
+from databento_dbn import RType
 from databento_dbn import Schema
+from databento_dbn import Side
 from databento_dbn import SType
 
 import databento
@@ -1664,24 +1669,60 @@ def test_dbnstore_to_ndarray_with_schema(
         assert row == expected[i]
 
 
-def test_dbnstore_to_ndarray_with_count_empty(
+def test_dbnstore_to_ndarray_tcbbo() -> None:
+    """
+    Test that to_ndarray uses the CMBP1Msg layout for TCBBO data.
+    """
+    # Arrange
+    metadata = Metadata(
+        dataset=Dataset.GLBX_MDP3,
+        schema=Schema.TCBBO,
+        start=1_764_288_000_000_000_000,
+        stype_in=SType.RAW_SYMBOL,
+        stype_out=SType.INSTRUMENT_ID,
+        symbols=[],
+        partial=[],
+        not_found=[],
+        mappings=[],
+    )
+    record = CMBP1Msg(
+        rtype=RType.TCBBO,
+        publisher_id=1,
+        instrument_id=1,
+        ts_event=1_764_288_000_000_000_000,
+        price=1_000_000_000_000,
+        size=1,
+        action=Action.TRADE,
+        side=Side.BID,
+        ts_recv=1_764_288_000_000_000_000,
+        ts_in_delta=25_000,
+    )
+    dbnstore = DBNStore.from_bytes(bytes(metadata.encode()) + bytes(record))
+
+    # Act
+    array = dbnstore.to_ndarray()
+
+    # Assert
+    assert array["action"][0] == b"T"
+    assert array["ts_in_delta"][0] == 25_000
+
+
+def test_dbnstore_to_ndarray_with_count_schema_mismatch(
     test_data_path: Callable[[Dataset, Schema], Path],
 ) -> None:
     """
-    Test that calling to_ndarray on a DBNStore that contains no data with count
-    set returns an iterator for one empty ndarray.
+    Test that calling to_ndarray with count set and a schema other than the
+    schema of the DBNStore raises a ValueError.
     """
     # Arrange
     dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
 
-    # Act
-    nd_iter = dbnstore.to_ndarray(
-        schema=Schema.MBO,
-        count=10,
-    )
-
-    # Assert
-    assert len(next(nd_iter)) == 0
+    # Act, Assert
+    with pytest.raises(ValueError, match="cannot convert `trades` DBN data"):
+        dbnstore.to_ndarray(
+            schema=Schema.MBO,
+            count=10,
+        )
 
 
 @pytest.mark.parametrize(
@@ -1714,21 +1755,45 @@ def test_dbnstore_to_ndarray_with_schema_live(
     assert len(array) == expected_count
 
 
-def test_dbnstore_to_ndarray_with_schema_empty(
+@pytest.mark.parametrize(
+    "data_schema, schema",
+    [
+        pytest.param(Schema.TRADES, Schema.MBO, id="different_record_type"),
+        pytest.param(Schema.OHLCV_1S, Schema.OHLCV_1M, id="same_record_type"),
+    ],
+)
+def test_dbnstore_to_ndarray_with_schema_mismatch(
+    test_data_path: Callable[[Dataset, Schema], Path],
+    data_schema: Schema,
+    schema: Schema,
+) -> None:
+    """
+    Test that calling to_ndarray with a schema other than the schema of the
+    DBNStore raises a ValueError.
+    """
+    # Arrange
+    dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, data_schema))
+
+    # Act, Assert
+    with pytest.raises(ValueError, match=f"cannot convert `{data_schema}` DBN data"):
+        dbnstore.to_ndarray(schema=schema)
+
+
+def test_dbnstore_to_ndarray_with_matching_schema(
     test_data_path: Callable[[Dataset, Schema], Path],
 ) -> None:
     """
-    Test that calling to_ndarray on a DBNStore that contains no data of the
-    specified schema returns an empty DataFrame.
+    Test that calling to_ndarray with the schema of the DBNStore produces an
+    identical result to without.
     """
     # Arrange
     dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
 
     # Act
-    array = dbnstore.to_ndarray(schema=Schema.MBO)
+    array = dbnstore.to_ndarray(schema=Schema.TRADES)
 
     # Assert
-    assert len(array) == 0
+    np.testing.assert_array_equal(array, dbnstore.to_ndarray())
 
 
 def test_dbnstore_to_ndarray_with_schema_empty_live(
@@ -1818,41 +1883,106 @@ def test_dbnstore_to_df_with_schema_live(
     assert len(df) == expected_count
 
 
-def test_dbnstore_to_df_with_schema_empty(
+@pytest.mark.parametrize(
+    "data_schema, schema",
+    [
+        pytest.param(Schema.TRADES, Schema.MBO, id="different_record_type"),
+        pytest.param(Schema.OHLCV_1S, Schema.OHLCV_1M, id="same_record_type"),
+    ],
+)
+def test_dbnstore_to_df_with_schema_mismatch(
+    test_data_path: Callable[[Dataset, Schema], Path],
+    data_schema: Schema,
+    schema: Schema,
+) -> None:
+    """
+    Test that calling to_df with a schema other than the schema of the DBNStore
+    raises a ValueError.
+    """
+    # Arrange
+    dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, data_schema))
+
+    # Act, Assert
+    with pytest.raises(ValueError, match=f"cannot convert `{data_schema}` DBN data"):
+        dbnstore.to_df(schema=schema)
+
+
+def test_dbnstore_to_df_with_count_schema_mismatch(
     test_data_path: Callable[[Dataset, Schema], Path],
 ) -> None:
     """
-    Test that calling to_df on a DBNStore that contains no data of the
-    specified schema returns an empty DataFrame.
+    Test that calling to_df with count set and a schema other than the schema
+    of the DBNStore raises a ValueError.
+    """
+    # Arrange
+    dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
+
+    # Act, Assert
+    with pytest.raises(ValueError, match="cannot convert `trades` DBN data"):
+        dbnstore.to_df(
+            schema=Schema.MBO,
+            count=10,
+        )
+
+
+def test_dbnstore_to_df_with_matching_schema(
+    test_data_path: Callable[[Dataset, Schema], Path],
+) -> None:
+    """
+    Test that calling to_df with the schema of the DBNStore produces an
+    identical result to without.
     """
     # Arrange
     dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
 
     # Act
-    df = dbnstore.to_df(schema=Schema.MBO)
+    df = dbnstore.to_df(schema=Schema.TRADES)
 
     # Assert
-    assert df.empty
+    pd.testing.assert_frame_equal(df, dbnstore.to_df())
 
 
-def test_dbnstore_to_df_with_count_empty(
+@pytest.mark.parametrize(
+    "method, extension",
+    [
+        ("to_csv", "csv"),
+        ("to_json", "json"),
+        ("to_parquet", "parquet"),
+    ],
+)
+def test_dbnstore_to_file_format_with_schema_mismatch(
+    test_data_path: Callable[[Dataset, Schema], Path],
+    tmp_path: Path,
+    method: str,
+    extension: str,
+) -> None:
+    """
+    Test that writing a DBNStore to a file with a schema other than the schema
+    of the DBNStore raises a ValueError.
+    """
+    # Arrange
+    dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
+    path = tmp_path / f"test.{extension}"
+
+    # Act, Assert
+    with pytest.raises(ValueError, match="cannot convert `trades` DBN data"):
+        getattr(dbnstore, method)(path, schema=Schema.MBO)
+    assert not path.exists()
+
+
+def test_dbnstore_to_pl_with_schema_mismatch(
     test_data_path: Callable[[Dataset, Schema], Path],
 ) -> None:
     """
-    Test that calling to_df on a DBNStore that contains no data with count set
-    returns an iterator for one empty DataFrame.
+    Test that calling to_pl with a schema other than the schema of the DBNStore
+    raises a ValueError.
     """
     # Arrange
     dbnstore = DBNStore.from_file(path=test_data_path(Dataset.GLBX_MDP3, Schema.TRADES))
 
-    # Act
-    df_iter = dbnstore.to_df(
-        schema=Schema.MBO,
-        count=10,
-    )
-
-    # Assert
-    assert next(df_iter).empty
+    # Act, Assert
+    with pytest.raises(ValueError, match="cannot convert `trades` DBN data"):
+        dbnstore.to_pl(schema=Schema.MBO)
 
 
 def test_dbnstore_to_df_cannot_map_symbols_default_to_false(
