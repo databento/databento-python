@@ -34,7 +34,9 @@ jobs:
           name: ${{ env.RELEASE_NAME }}
           tag_name: ${{ env.TAG_NAME }}
           body_path: ./NOTES.md
-          files: ./dist/*
+          files: |
+            ./dist/*.tar.gz
+            ./dist/*.whl
 
       - name: Publish
         env:
