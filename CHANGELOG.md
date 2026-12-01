@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.92.0 - Upcoming
+## 0.92.0 - 2026-12-01
 
 #### Enhancements
 - Upgraded `databento-dbn` to 0.76.0:
