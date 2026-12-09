@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.93.0 - TBD
+
+#### Enhancements
+- Upgraded `databento-dbn` to 0.77.0:
+  - Improved performance of Arrow and Parquet encoding of character fields, such as
+    `action` and `side`
+
 ## 0.92.0 - 2026-12-01
 
 #### Enhancements
