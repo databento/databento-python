@@ -1,8 +1,10 @@
 # Changelog
 
-## 0.93.0 - TBD
+## 0.93.0 - 2026-12-09
 
 #### Enhancements
+- Dropped `certifi` requirement now that the Python ecosystem has moved past
+  the compromised certificates
 - Upgraded `databento-dbn` to 0.77.0:
   - Improved performance of Arrow and Parquet encoding of character fields, such as
     `action` and `side`
