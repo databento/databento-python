@@ -18,7 +18,7 @@ Key features include:
 - Reads and stores market data in an extremely efficient file format using [Databento Binary Encoding](https://databento.com/docs/standards-and-conventions/databento-binary-encoding?historical=python&live=python).
 - Event-driven [market replay](https://databento.com/docs/api-reference-historical/helpers/bento-replay?historical=python&live=python), including at high-frequency order book granularity.
 - Support for [batch download](https://databento.com/docs/faqs/streaming-vs-batch-download?historical=python&live=python) of flat files.
-- Support for [pandas](https://pandas.pydata.org/docs/), CSV, and JSON.
+- Support for [pandas](https://pandas.pydata.org/docs/), [Polars](https://docs.pola.rs/), Parquet, CSV, and JSON.
 
 ## Documentation
 The best place to begin is with our [Getting started](https://databento.com/docs/quickstart?historical=python&live=python) guide.
@@ -32,8 +32,7 @@ The library is fully compatible with distributions of Anaconda 2023.x and above.
 The minimum dependencies as found in the `pyproject.toml` are also listed below:
 - python >= 3.11
 - aiohttp >= 3.8.3
-- certifi >= 2026.10.19
-- databento-dbn ~= 0.76.0
+- databento-dbn ~= 0.77.0
 - numpy >= 1.23.5
 - pandas >= 1.5.3
 - pip-system-certs >= 4.0 (Windows only)
@@ -41,10 +40,18 @@ The minimum dependencies as found in the `pyproject.toml` are also listed below:
 - requests >= 2.27.0
 - zstandard >= 0.21.0 (Python < 3.14 only)
 
+The following dependencies are optional:
+- polars >= 1.4.0 (required for `DBNStore.to_pl()`)
+
 ## Installation
 To install the latest stable version of the package from PyPI:
 
     pip install -U databento
+
+[Polars](https://docs.pola.rs/) support is optional and is not installed by default.
+To use `DBNStore.to_pl()`, install the package with the `polars` extra:
+
+    pip install -U "databento[polars]"
 
 ## Building from source
 Building this project requires [uv](https://docs.astral.sh/uv/); no other Python tooling is
@@ -103,6 +110,12 @@ and dispatch each data event to an event handler. You can also use
 ```python
 df = data.to_df()  # to DataFrame
 array = data.to_ndarray()  # to ndarray
+```
+
+With the optional `polars` extra installed, `.to_pl()` casts the data into a Polars `DataFrame`:
+
+```python
+df = data.to_pl()  # to Polars DataFrame
 ```
 
 Note that the API key was also passed as a parameter, which is

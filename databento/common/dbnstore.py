@@ -329,6 +329,8 @@ class DBNStore:
         Write the data to a file in CSV format.
     to_df : pd.DataFrame
         The data as a `pd.DataFrame`.
+    to_pl : pl.DataFrame
+        The data as a `pl.DataFrame`.
     to_file
         Write the data to a DBN file at the given path.
     to_json
