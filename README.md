@@ -8,19 +8,22 @@
 [![Slack](https://img.shields.io/badge/join_Slack-community-darkblue.svg?logo=slack)](https://to.dbn.to/slack)
 
 The official Python client library for [Databento](https://databento.com).
-
 Key features include:
+
 - Fast, lightweight access to both live and historical data from [multiple markets](https://databento.com/docs/faqs/venues-and-publishers).
 - [Multiple schemas](https://databento.com/docs/schemas-and-data-formats/whats-a-schema?historical=python&live=python) such as MBO, MBP, top of book, OHLCV, last sale, and more.
 - [Fully normalized](https://databento.com/docs/standards-and-conventions/normalization?historical=python&live=python), i.e. identical message schemas for both live and historical data, across multiple asset classes.
 - Provides mappings between different symbology systems, including [smart symbology](https://databento.com/docs/api-reference-historical/basics/symbology?historical=python&live=python) for futures rollovers.
 - [Point-in-time]() instrument definitions, free of look-ahead bias and retroactive adjustments.
-- Reads and stores market data in an extremely efficient file format using [Databento Binary Encoding](https://databento.com/docs/standards-and-conventions/databento-binary-encoding?historical=python&live=python).
-- Event-driven [market replay](https://databento.com/docs/api-reference-historical/helpers/bento-replay?historical=python&live=python), including at high-frequency order book granularity.
+- [PTP timestamps](https://databento.com/docs/conventions/common-fields-enums-types#timestamps) synchronized across venues with sub-microsecond accuracy
+- Efficient storage and streaming with [Databento Binary Encoding (DBN)](https://databento.com/docs/conventions/databento-binary-encoding)
+- [Batch download](https://databento.com/docs/api-historical/batch?lang=python) of flat files
+- [Reference data](https://databento.com/docs/api-reference-data?lang=python) including corporate actions, adjustment factors, and security master
 - Support for [batch download](https://databento.com/docs/faqs/streaming-vs-batch-download?historical=python&live=python) of flat files.
 - Support for [pandas](https://pandas.pydata.org/docs/), [Polars](https://docs.pola.rs/), Parquet, CSV, and JSON.
 
 ## Documentation
+
 The best place to begin is with our [Getting started](https://databento.com/docs/quickstart?historical=python&live=python) guide.
 
 You can find our full client API reference on the [Historical Reference](https://databento.com/docs/api-reference-historical?historical=python&live=python) and
@@ -28,6 +31,7 @@ You can find our full client API reference on the [Historical Reference](https:/
 [Examples](https://databento.com/docs/examples?historical=python&live=python) section for various tutorials and code samples.
 
 ## Requirements
+
 The library is fully compatible with distributions of Anaconda 2023.x and above.
 The minimum dependencies as found in the `pyproject.toml` are also listed below:
 - python >= 3.11
@@ -44,6 +48,7 @@ The following dependencies are optional:
 - polars >= 1.4.0 (required for `DBNStore.to_pl()`)
 
 ## Installation
+
 To install the latest stable version of the package from PyPI:
 
     pip install -U databento
@@ -54,6 +59,7 @@ To use `DBNStore.to_pl()`, install the package with the `polars` extra:
     pip install -U "databento[polars]"
 
 ## Building from source
+
 Building this project requires [uv](https://docs.astral.sh/uv/); no other Python tooling is
 needed, as uv provisions the interpreter and virtual environment for you.
 
@@ -79,6 +85,7 @@ uv build
 ```
 
 ## Usage
+
 The library needs to be configured with an API key from your account.
 [Sign up](https://databento.com/signup) for free and you will automatically
 receive a set of API keys to start with. Each API key is a 32-character
@@ -133,4 +140,5 @@ client = db.Historical()
 ```
 
 ## License
+
 Distributed under the [Apache 2.0 License](https://www.apache.org/licenses/LICENSE-2.0.html).
