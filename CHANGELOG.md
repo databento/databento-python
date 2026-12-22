@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.94.0 - Upcoming
+## 0.94.0 - 2026-12-22
 
 #### Enhancements
 - `batch.download()` and `batch.download_async()` now check the archive when
