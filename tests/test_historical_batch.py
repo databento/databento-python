@@ -696,21 +696,21 @@ def test_batch_download_existing_file_failed_checksum_warns(
     assert corrupt_path.read_bytes() == corrupt_content
 
 
-@pytest.mark.parametrize(
-    "corrupt_zip, match",
-    [
-        pytest.param(
-            lambda data: data.replace(b"unittest", b"unitTEST", 1),
-            "failed checksum validation",
-            id="bad_crc",
-        ),
-        pytest.param(
-            lambda data: b"not a zip",
-            "not a valid zip file",
-            id="not_a_zip",
-        ),
-    ],
-)
+CORRUPT_ZIP_PARAMS = [
+    pytest.param(
+        lambda data: data.replace(b"unittest", b"unitTEST", 1),
+        "failed checksum validation",
+        id="bad_crc",
+    ),
+    pytest.param(
+        lambda data: b"not a zip",
+        "not a valid zip file",
+        id="not_a_zip",
+    ),
+]
+
+
+@pytest.mark.parametrize("corrupt_zip, match", CORRUPT_ZIP_PARAMS)
 def test_batch_download_keep_zip_corrupt_archive_warns(
     monkeypatch: pytest.MonkeyPatch,
     historical_client: Historical,
@@ -739,6 +739,47 @@ def test_batch_download_keep_zip_corrupt_archive_warns(
     # Act
     with pytest.warns(BentoWarning, match=match):
         downloaded_files = historical_client.batch.download(
+            job_id=job_id,
+            output_dir=tmp_path,
+            keep_zip=True,
+        )
+
+    # Assert
+    assert downloaded_files == [tmp_path / job_id / f"{job_id}.zip"]
+    assert downloaded_files[0].read_bytes() == zip_content
+
+
+@pytest.mark.parametrize("corrupt_zip, match", CORRUPT_ZIP_PARAMS)
+@pytest.mark.asyncio
+async def test_batch_download_keep_zip_corrupt_archive_warns_async(
+    monkeypatch: pytest.MonkeyPatch,
+    historical_client: Historical,
+    tmp_path: Path,
+    corrupt_zip: Callable[[bytes], bytes],
+    match: str,
+) -> None:
+    """
+    Test a corrupt ZIP archive warns and is left on disk when keep_zip is True
+    for an async download, where the archive is checked on a worker thread.
+    """
+    # Arrange
+    stub_zip_path = tmp_path / "stub.zip"
+    with ZipFile(stub_zip_path, mode="w") as stub:
+        stub.writestr("testfile.csv", b"unittest")
+    zip_content = corrupt_zip(stub_zip_path.read_bytes())
+
+    job_id = "GLBX-20220610-5DEFXVTMSM"
+
+    zip_response = MagicMock()
+    zip_response.__enter__.return_value = MagicMock(
+        status_code=200,
+        iter_content=MagicMock(return_value=iter([zip_content])),
+    )
+    monkeypatch.setattr(requests, "get", MagicMock(side_effect=[zip_response]))
+
+    # Act
+    with pytest.warns(BentoWarning, match=match):
+        downloaded_files = await historical_client.batch.download_async(
             job_id=job_id,
             output_dir=tmp_path,
             keep_zip=True,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import logging
 import warnings
@@ -467,6 +468,7 @@ class BatchHttpAPI(BentoHttpAPI):
             downloaded_files = [
                 await asyncio.get_running_loop().run_in_executor(
                     _BatchJob._executor,
+                    contextvars.copy_context().run,
                     self._download_batch_zip,
                     job_id,
                     zip_path,
@@ -487,6 +489,7 @@ class BatchHttpAPI(BentoHttpAPI):
             for file_path in downloaded_files:
                 await asyncio.get_running_loop().run_in_executor(
                     _BatchJob._executor,
+                    contextvars.copy_context().run,
                     _check_zip_archive,
                     file_path,
                 )
@@ -781,6 +784,7 @@ class _BatchJob:
 
             tasks.append(
                 self._executor.submit(
+                    contextvars.copy_context().run,
                     self._batch_http_api._download_batch_file,
                     batch_file,
                     self._output_dir / batch_file.filename,
@@ -817,6 +821,7 @@ class _BatchJob:
             tasks.append(
                 asyncio.get_running_loop().run_in_executor(
                     self._executor,
+                    contextvars.copy_context().run,
                     self._batch_http_api._download_batch_file,
                     batch_file,
                     self._output_dir / batch_file.filename,

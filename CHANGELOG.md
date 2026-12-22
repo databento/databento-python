@@ -12,6 +12,9 @@
 - Fixed resuming a partially downloaded batch file when the response to the range
   request is not `206 Partial Content`. The file is now restarted from the first
   byte instead of the full response being appended to the partial file
+- Fixed `batch.download()` and `batch.download_async()` issuing a `BentoWarning`
+  outside of the caller's `warnings.catch_warnings()` context on free-threaded
+  Python builds
 
 ## 0.93.0 - 2026-12-09
 
