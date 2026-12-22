@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import logging
 import warnings
@@ -49,6 +50,33 @@ from databento.common.validation import validate_semantic_string
 logger = logging.getLogger(__name__)
 
 BATCH_DOWNLOAD_MAX_RETRIES: Final = 5
+
+
+def _check_zip_archive(zip_path: Path) -> None:
+    """
+    Warn if a downloaded .zip archive is unreadable or any of its files fail
+    their CRC-32 check.
+
+    Parameters
+    ----------
+    zip_path : Path
+        The path of the archive to check.
+
+    """
+    try:
+        with zipfile.ZipFile(zip_path) as zip_file:
+            bad_filename = zip_file.testzip()
+    except zipfile.BadZipFile as exc:
+        warn_msg = f"Downloaded archive is not a valid zip file: {zip_path.name} ({exc})"
+    else:
+        if bad_filename is None:
+            return
+        warn_msg = (
+            f"Downloaded archive failed checksum validation: {zip_path.name} "
+            f"(first bad file: {bad_filename})"
+        )
+    logger.warning(warn_msg)
+    warnings.warn(warn_msg, category=BentoWarning)
 
 
 class BatchHttpAPI(BentoHttpAPI):
@@ -316,6 +344,8 @@ class BatchHttpAPI(BentoHttpAPI):
         keep_zip: bool, default False
             If `True`, and `filename_to_download` is `None`, files
             will be saved as a .zip archive in the `output_dir`.
+            The archive is checked after download and a `BentoWarning`
+            is issued if any of its files are corrupt.
 
         Returns
         -------
@@ -360,6 +390,8 @@ class BatchHttpAPI(BentoHttpAPI):
             )
 
         if keep_zip:
+            for file_path in downloaded_files:
+                _check_zip_archive(file_path)
             return downloaded_files
 
         extracted_files = []
@@ -404,6 +436,8 @@ class BatchHttpAPI(BentoHttpAPI):
         keep_zip: bool, default False
             If `True`, and `filename_to_download` is `None`, files
             will be saved as a .zip archive in the `output_dir`.
+            The archive is checked after download and a `BentoWarning`
+            is issued if any of its files are corrupt.
 
         Returns
         -------
@@ -434,6 +468,7 @@ class BatchHttpAPI(BentoHttpAPI):
             downloaded_files = [
                 await asyncio.get_running_loop().run_in_executor(
                     _BatchJob._executor,
+                    contextvars.copy_context().run,
                     self._download_batch_zip,
                     job_id,
                     zip_path,
@@ -451,6 +486,13 @@ class BatchHttpAPI(BentoHttpAPI):
             )
 
         if keep_zip:
+            for file_path in downloaded_files:
+                await asyncio.get_running_loop().run_in_executor(
+                    _BatchJob._executor,
+                    contextvars.copy_context().run,
+                    _check_zip_archive,
+                    file_path,
+                )
             return downloaded_files
 
         extracted_files = []
@@ -466,7 +508,7 @@ class BatchHttpAPI(BentoHttpAPI):
 
         return extracted_files
 
-    def _download_batch_file(
+    def _download_batch_file(  # noqa: C901
         self,
         batch_download_file: _BatchJob._BatchJobFile,
         output_path: Path,
@@ -521,6 +563,14 @@ class BatchHttpAPI(BentoHttpAPI):
                     stream=True,
                 ) as response:
                     check_http_error(response)
+                    if "Range" in headers and response.status_code != 206:
+                        logger.warning(
+                            "Restarting download of %s, expected HTTP 206 "
+                            "for a range request but received %d",
+                            output_path.name,
+                            response.status_code,
+                        )
+                        mode = "wb"
                     with open(output_path, mode=mode) as f:
                         for chunk in response.iter_content(
                             chunk_size=HTTP_STREAMING_READ_SIZE,
@@ -734,6 +784,7 @@ class _BatchJob:
 
             tasks.append(
                 self._executor.submit(
+                    contextvars.copy_context().run,
                     self._batch_http_api._download_batch_file,
                     batch_file,
                     self._output_dir / batch_file.filename,
@@ -770,6 +821,7 @@ class _BatchJob:
             tasks.append(
                 asyncio.get_running_loop().run_in_executor(
                     self._executor,
+                    contextvars.copy_context().run,
                     self._batch_http_api._download_batch_file,
                     batch_file,
                     self._output_dir / batch_file.filename,

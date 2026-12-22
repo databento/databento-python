@@ -19,7 +19,7 @@ from databento import SType
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="Python client")
     parser.add_argument("--gateway", type=str, help="Gateway to connect")
-    parser.add_argument("--port", type=int, default=13000, help="Gatewat port to connect")
+    parser.add_argument("--port", type=int, default=13000, help="Gateway port to connect")
     parser.add_argument(
         "--api-key-env-var",
         type=str,

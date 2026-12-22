@@ -32,15 +32,15 @@ class Venue(StrEnum):
     EDGX
         Cboe EDGX U.S. Equities Exchange.
     XNYS
-        New York Stock Exchange, Inc..
+        New York Stock Exchange, Inc.
     XCIS
-        NYSE National, Inc..
+        NYSE National, Inc.
     XASE
         NYSE American.
     ARCX
         NYSE Arca.
     XCHI
-        NYSE Texas, Inc..
+        NYSE Texas, Inc.
     IEXG
         Investors Exchange.
     FINN
@@ -98,7 +98,7 @@ class Venue(StrEnum):
     SPHR
         MIAX Sapphire.
     LTSE
-        Long-Term Stock Exchange, Inc..
+        Long-Term Stock Exchange, Inc.
     XOFF
         Off-Exchange Transactions - Listed Instruments.
     ASPN
@@ -131,10 +131,6 @@ class Venue(StrEnum):
         Texas Stock Exchange, LLC.
     _24EQ
         24X National Exchange, LLC.
-    CTA
-        Consolidated Tape Association.
-    UTP
-        Unlisted Trading Privileges.
     XADF
         FINRA Alternative Display Facility.
     MSCI
@@ -151,18 +147,8 @@ class Venue(StrEnum):
         CGIF Cboe Global Indices.
     CDEF
         CGIF Definitions.
-    XTKS
-        Tokyo Stock Exchange.
-    XTKT
-        Tokyo Commodity Exchange.
-    XOSE
-        Osaka Exchange.
     DBIX
         Databento Core Indices.
-    XHKG
-        Hong Kong Exchanges and Clearing.
-    XHKF
-        Hong Kong Futures Exchange.
 
     """
 
@@ -240,6 +226,7 @@ class Venue(StrEnum):
     DBIX = "DBIX"
     XHKG = "XHKG"
     XHKF = "XHKF"
+    XLON = "XLON"
 
     @classmethod
     def from_int(cls, value: int) -> Venue:
@@ -394,6 +381,8 @@ class Venue(StrEnum):
             return Venue.XHKG
         if value == 74:
             return Venue.XHKF
+        if value == 75:
+            return Venue.XLON
         raise ValueError(f"Integer value {value} does not correspond with any Venue variant")
 
     def to_int(self) -> int:
@@ -548,6 +537,8 @@ class Venue(StrEnum):
             return 73
         if self == Venue.XHKF:
             return 74
+        if self == Venue.XLON:
+            return 75
         raise ValueError("Invalid Venue")
 
     @property
@@ -672,9 +663,9 @@ class Venue(StrEnum):
         if self == Venue._24EQ:
             return "24X National Exchange, LLC"
         if self == Venue.CTA:
-            return "Consolidated Tape Association"
+            return "Consolidated Tape Association (Unreleased)"
         if self == Venue.UTP:
-            return "Unlisted Trading Privileges"
+            return "Unlisted Trading Privileges (Unreleased)"
         if self == Venue.XADF:
             return "FINRA Alternative Display Facility"
         if self == Venue.MSCI:
@@ -692,17 +683,19 @@ class Venue(StrEnum):
         if self == Venue.CDEF:
             return "CGIF Definitions"
         if self == Venue.XTKS:
-            return "Tokyo Stock Exchange"
+            return "Tokyo Stock Exchange (Unreleased)"
         if self == Venue.XTKT:
-            return "Tokyo Commodity Exchange"
+            return "Tokyo Commodity Exchange (Unreleased)"
         if self == Venue.XOSE:
-            return "Osaka Exchange"
+            return "Osaka Exchange (Unreleased)"
         if self == Venue.DBIX:
             return "Databento Core Indices"
         if self == Venue.XHKG:
-            return "Hong Kong Exchanges and Clearing"
+            return "Hong Kong Exchanges and Clearing (Unreleased)"
         if self == Venue.XHKF:
-            return "Hong Kong Futures Exchange"
+            return "Hong Kong Futures Exchange (Unreleased)"
+        if self == Venue.XLON:
+            return "London Stock Exchange (Unreleased)"
         raise ValueError("Unexpected Venue value")
 
 
@@ -745,9 +738,9 @@ class Dataset(StrEnum):
     EPRL_DOM
         MIAX Pearl Depth.
     FINN_NLS
-        FINRA/Nasdaq TRF (DEPRECATED).
+        FINRA/Nasdaq TRF (Deprecated).
     FINY_TRADES
-        FINRA/NYSE TRF (DEPRECATED).
+        FINRA/NYSE TRF (Deprecated).
     OPRA_PILLAR
         OPRA Binary.
     DBEQ_BASIC
@@ -796,8 +789,6 @@ class Dataset(StrEnum):
         Blue Ocean ATS MEMOIR Depth.
     MAIN_CGIF
         Cboe Titanium Cboe Global Indices Feed.
-    EQUS_SIP
-        US Equities Security Information Processor.
     MSCI_CGIF
         CGIF - Morgan Stanley Capital International.
     FTSE_CGIF
@@ -810,18 +801,8 @@ class Dataset(StrEnum):
         CGIF - Cryptocurrency.
     CGI_CGIF
         CGIF - Cboe Global Indices.
-    XTKS_FLEX
-        Arrowhead FLEX.
-    XTKT_ITCH
-        JPX JGATE3.0-ITCH.
-    XOSE_ITCH
-        JPX JGATE3.0-ITCH.
     DBIX_CORE
         Databento Core Indices.
-    XHKG_OMDC
-        HKEX Orion Securities Market (Unreleased).
-    XHKF_OMDD
-        HKEX Orion Derivatives Market (Unreleased).
 
     """
 
@@ -880,6 +861,7 @@ class Dataset(StrEnum):
     DBIX_CORE = "DBIX.CORE"
     XHKG_OMDC = "XHKG.OMDC"
     XHKF_OMDD = "XHKF.OMDD"
+    XLON_GTP = "XLON.GTP"
 
     @classmethod
     def from_int(cls, value: int) -> Dataset:
@@ -996,6 +978,8 @@ class Dataset(StrEnum):
             return Dataset.XHKG_OMDC
         if value == 55:
             return Dataset.XHKF_OMDD
+        if value == 56:
+            return Dataset.XLON_GTP
         raise ValueError(f"Integer value {value} does not correspond with any Dataset variant")
 
     def to_int(self) -> int:
@@ -1112,6 +1096,8 @@ class Dataset(StrEnum):
             return 54
         if self == Dataset.XHKF_OMDD:
             return 55
+        if self == Dataset.XLON_GTP:
+            return 56
         raise ValueError("Invalid Dataset")
 
     @property
@@ -1152,9 +1138,9 @@ class Dataset(StrEnum):
         if self == Dataset.EPRL_DOM:
             return "MIAX Pearl Depth"
         if self == Dataset.FINN_NLS:
-            return "FINRA/Nasdaq TRF (DEPRECATED)"
+            return "FINRA/Nasdaq TRF (Deprecated)"
         if self == Dataset.FINY_TRADES:
-            return "FINRA/NYSE TRF (DEPRECATED)"
+            return "FINRA/NYSE TRF (Deprecated)"
         if self == Dataset.OPRA_PILLAR:
             return "OPRA Binary"
         if self == Dataset.DBEQ_BASIC:
@@ -1204,7 +1190,7 @@ class Dataset(StrEnum):
         if self == Dataset.MAIN_CGIF:
             return "Cboe Titanium Cboe Global Indices Feed"
         if self == Dataset.EQUS_SIP:
-            return "US Equities Security Information Processor"
+            return "US Equities Security Information Processor (Unreleased)"
         if self == Dataset.MSCI_CGIF:
             return "CGIF - Morgan Stanley Capital International"
         if self == Dataset.FTSE_CGIF:
@@ -1218,17 +1204,19 @@ class Dataset(StrEnum):
         if self == Dataset.CGI_CGIF:
             return "CGIF - Cboe Global Indices"
         if self == Dataset.XTKS_FLEX:
-            return "Arrowhead FLEX"
+            return "Arrowhead FLEX (Unreleased)"
         if self == Dataset.XTKT_ITCH:
-            return "JPX JGATE3.0-ITCH"
+            return "JPX JGATE3.0-ITCH (Unreleased)"
         if self == Dataset.XOSE_ITCH:
-            return "JPX JGATE3.0-ITCH"
+            return "JPX JGATE3.0-ITCH (Unreleased)"
         if self == Dataset.DBIX_CORE:
             return "Databento Core Indices"
         if self == Dataset.XHKG_OMDC:
             return "HKEX Orion Securities Market (Unreleased)"
         if self == Dataset.XHKF_OMDD:
             return "HKEX Orion Derivatives Market (Unreleased)"
+        if self == Dataset.XLON_GTP:
+            return "LSE Group Ticker Plant (Unreleased)"
         raise ValueError("Unexpected Dataset value")
 
 
@@ -1458,56 +1446,6 @@ class Publisher(StrEnum):
         OPRA - IEX Options LLC.
     MAIN_CGIF_MAIN
         Cboe Global Indices Feed.
-    EQUS_SIP_XASE
-        US Equities SIP - NYSE American.
-    EQUS_SIP_XBOS
-        US Equities SIP - Nasdaq Texas.
-    EQUS_SIP_XCIS
-        US Equities SIP - NYSE National.
-    EQUS_SIP_TXSE
-        US Equities SIP - Texas Stock Exchange.
-    EQUS_SIP_24EQ
-        US Equities SIP - 24X National Exchange.
-    EQUS_SIP_EPRL
-        US Equities SIP - MIAX Pearl.
-    EQUS_SIP_XISX
-        US Equities SIP - Nasdaq ISE.
-    EQUS_SIP_EDGA
-        US Equities SIP - Cboe EDGA.
-    EQUS_SIP_EDGX
-        US Equities SIP - Cboe EDGX.
-    EQUS_SIP_LTSE
-        US Equities SIP - Long-Term Stock Exchange.
-    EQUS_SIP_XCHI
-        US Equities SIP - NYSE Texas.
-    EQUS_SIP_XNYS
-        US Equities SIP - NYSE.
-    EQUS_SIP_ARCX
-        US Equities SIP - NYSE Arca.
-    EQUS_SIP_XNAS
-        US Equities SIP - Nasdaq.
-    EQUS_SIP_MEMX
-        US Equities SIP - MEMX.
-    EQUS_SIP_IEXG
-        US Equities SIP - IEX.
-    EQUS_SIP_XPSX
-        US Equities SIP - Nasdaq PSX.
-    EQUS_SIP_BATY
-        US Equities SIP - Cboe BYX.
-    EQUS_SIP_BATS
-        US Equities SIP - Cboe BZX.
-    EQUS_SIP_FINN
-        US Equities SIP - FINRA/Nasdaq TRF Carteret.
-    EQUS_SIP_FINY
-        US Equities SIP - FINRA/NYSE TRF.
-    EQUS_SIP_FINC
-        US Equities SIP - FINRA/Nasdaq TRF Chicago.
-    EQUS_SIP_XADF
-        US Equities SIP - FINRA Alternative Display Facility.
-    EQUS_SIP_CTA
-        US Equities SIP - CTA.
-    EQUS_SIP_UTP
-        US Equities SIP - UTP.
     MSCI_CGIF_MSCI
         CGIF - Morgan Stanley Capital International.
     FTSE_CGIF_FTSE
@@ -1522,12 +1460,6 @@ class Publisher(StrEnum):
         CGIF - Cboe Global Indices.
     MAIN_CGIF_CDEF
         CGIF - Definitions.
-    XTKS_FLEX_XTKS
-        JPX - Tokyo Stock Exchange.
-    XTKT_ITCH_XTKT
-        JPX - Tokyo Commodity Exchange.
-    XOSE_ITCH_XOSE
-        JPX - Osaka Exchange.
     DBIX_CORE_MAIN
         CGIF - Main Feed.
     DBIX_CORE_MSCI
@@ -1544,14 +1476,6 @@ class Publisher(StrEnum):
         CGIF - Cboe Global Indices.
     DBIX_CORE_CDEF
         CGIF - Definitions.
-    XHKG_OMDC_XHKG
-        HKEX - Hong Kong Securities Exchange (Unreleased).
-    XHKF_OMDD_XHKF
-        HKEX - Hong Kong Futures Exchange (Unreleased).
-    XHKG_OMDC_XOFF
-        HKEX - Hong Kong Securities Exchange - Off-Market Trades (Unreleased).
-    XHKF_OMDD_XOFF
-        HKEX - Hong Kong Futures Exchange - Off-Market Trades (Unreleased).
 
     """
 
@@ -1712,6 +1636,7 @@ class Publisher(StrEnum):
     XHKF_OMDD_XHKF = "XHKF.OMDD.XHKF"
     XHKG_OMDC_XOFF = "XHKG.OMDC.XOFF"
     XHKF_OMDD_XOFF = "XHKF.OMDD.XOFF"
+    XLON_GTP_XLON = "XLON.GTP.XLON"
 
     @classmethod
     def from_int(cls, value: int) -> Publisher:
@@ -2032,6 +1957,8 @@ class Publisher(StrEnum):
             return Publisher.XHKG_OMDC_XOFF
         if value == 157:
             return Publisher.XHKF_OMDD_XOFF
+        if value == 158:
+            return Publisher.XLON_GTP_XLON
         raise ValueError(f"Integer value {value} does not correspond with any Publisher variant")
 
     def to_int(self) -> int:
@@ -2352,6 +2279,8 @@ class Publisher(StrEnum):
             return 156
         if self == Publisher.XHKF_OMDD_XOFF:
             return 157
+        if self == Publisher.XLON_GTP_XLON:
+            return 158
         raise ValueError("Invalid Publisher")
 
     @property
@@ -2673,6 +2602,8 @@ class Publisher(StrEnum):
             return Venue.XOFF
         if self == Publisher.XHKF_OMDD_XOFF:
             return Venue.XOFF
+        if self == Publisher.XLON_GTP_XLON:
+            return Venue.XLON
         raise ValueError("Unexpected Publisher value")
 
     @property
@@ -2994,6 +2925,8 @@ class Publisher(StrEnum):
             return Dataset.XHKG_OMDC
         if self == Publisher.XHKF_OMDD_XOFF:
             return Dataset.XHKF_OMDD
+        if self == Publisher.XLON_GTP_XLON:
+            return Dataset.XLON_GTP
         raise ValueError("Unexpected Publisher value")
 
     @property
@@ -3222,55 +3155,55 @@ class Publisher(StrEnum):
         if self == Publisher.MAIN_CGIF_MAIN:
             return "Cboe Global Indices Feed"
         if self == Publisher.EQUS_SIP_XASE:
-            return "US Equities SIP - NYSE American"
+            return "US Equities SIP - NYSE American (Unreleased)"
         if self == Publisher.EQUS_SIP_XBOS:
-            return "US Equities SIP - Nasdaq Texas"
+            return "US Equities SIP - Nasdaq Texas (Unreleased)"
         if self == Publisher.EQUS_SIP_XCIS:
-            return "US Equities SIP - NYSE National"
+            return "US Equities SIP - NYSE National (Unreleased)"
         if self == Publisher.EQUS_SIP_TXSE:
-            return "US Equities SIP - Texas Stock Exchange"
+            return "US Equities SIP - Texas Stock Exchange (Unreleased)"
         if self == Publisher.EQUS_SIP_24EQ:
-            return "US Equities SIP - 24X National Exchange"
+            return "US Equities SIP - 24X National Exchange (Unreleased)"
         if self == Publisher.EQUS_SIP_EPRL:
-            return "US Equities SIP - MIAX Pearl"
+            return "US Equities SIP - MIAX Pearl (Unreleased)"
         if self == Publisher.EQUS_SIP_XISX:
-            return "US Equities SIP - Nasdaq ISE"
+            return "US Equities SIP - Nasdaq ISE (Unreleased)"
         if self == Publisher.EQUS_SIP_EDGA:
-            return "US Equities SIP - Cboe EDGA"
+            return "US Equities SIP - Cboe EDGA (Unreleased)"
         if self == Publisher.EQUS_SIP_EDGX:
-            return "US Equities SIP - Cboe EDGX"
+            return "US Equities SIP - Cboe EDGX (Unreleased)"
         if self == Publisher.EQUS_SIP_LTSE:
-            return "US Equities SIP - Long-Term Stock Exchange"
+            return "US Equities SIP - Long-Term Stock Exchange (Unreleased)"
         if self == Publisher.EQUS_SIP_XCHI:
-            return "US Equities SIP - NYSE Texas"
+            return "US Equities SIP - NYSE Texas (Unreleased)"
         if self == Publisher.EQUS_SIP_XNYS:
-            return "US Equities SIP - NYSE"
+            return "US Equities SIP - NYSE (Unreleased)"
         if self == Publisher.EQUS_SIP_ARCX:
-            return "US Equities SIP - NYSE Arca"
+            return "US Equities SIP - NYSE Arca (Unreleased)"
         if self == Publisher.EQUS_SIP_XNAS:
-            return "US Equities SIP - Nasdaq"
+            return "US Equities SIP - Nasdaq (Unreleased)"
         if self == Publisher.EQUS_SIP_MEMX:
-            return "US Equities SIP - MEMX"
+            return "US Equities SIP - MEMX (Unreleased)"
         if self == Publisher.EQUS_SIP_IEXG:
-            return "US Equities SIP - IEX"
+            return "US Equities SIP - IEX (Unreleased)"
         if self == Publisher.EQUS_SIP_XPSX:
-            return "US Equities SIP - Nasdaq PSX"
+            return "US Equities SIP - Nasdaq PSX (Unreleased)"
         if self == Publisher.EQUS_SIP_BATY:
-            return "US Equities SIP - Cboe BYX"
+            return "US Equities SIP - Cboe BYX (Unreleased)"
         if self == Publisher.EQUS_SIP_BATS:
-            return "US Equities SIP - Cboe BZX"
+            return "US Equities SIP - Cboe BZX (Unreleased)"
         if self == Publisher.EQUS_SIP_FINN:
-            return "US Equities SIP - FINRA/Nasdaq TRF Carteret"
+            return "US Equities SIP - FINRA/Nasdaq TRF Carteret (Unreleased)"
         if self == Publisher.EQUS_SIP_FINY:
-            return "US Equities SIP - FINRA/NYSE TRF"
+            return "US Equities SIP - FINRA/NYSE TRF (Unreleased)"
         if self == Publisher.EQUS_SIP_FINC:
-            return "US Equities SIP - FINRA/Nasdaq TRF Chicago"
+            return "US Equities SIP - FINRA/Nasdaq TRF Chicago (Unreleased)"
         if self == Publisher.EQUS_SIP_XADF:
-            return "US Equities SIP - FINRA Alternative Display Facility"
+            return "US Equities SIP - FINRA Alternative Display Facility (Unreleased)"
         if self == Publisher.EQUS_SIP_CTA:
-            return "US Equities SIP - CTA"
+            return "US Equities SIP - CTA (Unreleased)"
         if self == Publisher.EQUS_SIP_UTP:
-            return "US Equities SIP - UTP"
+            return "US Equities SIP - UTP (Unreleased)"
         if self == Publisher.MSCI_CGIF_MSCI:
             return "CGIF - Morgan Stanley Capital International"
         if self == Publisher.FTSE_CGIF_FTSE:
@@ -3286,11 +3219,11 @@ class Publisher(StrEnum):
         if self == Publisher.MAIN_CGIF_CDEF:
             return "CGIF - Definitions"
         if self == Publisher.XTKS_FLEX_XTKS:
-            return "JPX - Tokyo Stock Exchange"
+            return "JPX - Tokyo Stock Exchange (Unreleased)"
         if self == Publisher.XTKT_ITCH_XTKT:
-            return "JPX - Tokyo Commodity Exchange"
+            return "JPX - Tokyo Commodity Exchange (Unreleased)"
         if self == Publisher.XOSE_ITCH_XOSE:
-            return "JPX - Osaka Exchange"
+            return "JPX - Osaka Exchange (Unreleased)"
         if self == Publisher.DBIX_CORE_MAIN:
             return "CGIF - Main Feed"
         if self == Publisher.DBIX_CORE_MSCI:
@@ -3315,4 +3248,6 @@ class Publisher(StrEnum):
             return "HKEX - Hong Kong Securities Exchange - Off-Market Trades (Unreleased)"
         if self == Publisher.XHKF_OMDD_XOFF:
             return "HKEX - Hong Kong Futures Exchange - Off-Market Trades (Unreleased)"
+        if self == Publisher.XLON_GTP_XLON:
+            return "LSE - London Stock Exchange (Unreleased)"
         raise ValueError("Unexpected Publisher value")
