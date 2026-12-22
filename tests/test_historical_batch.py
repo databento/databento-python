@@ -9,6 +9,7 @@ import requests
 from databento_dbn import Schema
 
 import databento as db
+from databento.common.error import BentoWarning
 from databento.common.publishers import Dataset
 from databento.historical.client import Historical
 
@@ -578,3 +579,171 @@ async def test_batch_download_all_files_async(
     else:
         assert (tmp_path / job_id / "testfile.dbn").exists()
         assert (tmp_path / job_id / "testfile.dbn").read_bytes() == testfile_data
+
+
+def _mock_list_files(
+    monkeypatch: pytest.MonkeyPatch,
+    historical_client: Historical,
+    job_id: str,
+    filename: str,
+    file_content: bytes,
+) -> None:
+    monkeypatch.setattr(
+        historical_client.batch,
+        "list_files",
+        MagicMock(
+            return_value=[
+                {
+                    "filename": filename,
+                    "hash": f"sha256:{hashlib.sha256(file_content).hexdigest()}",
+                    "size": len(file_content),
+                    "urls": {
+                        "https": f"localhost:442/v0/batch/download/TESTUSER/{job_id}/{filename}",
+                        "ftp": "",
+                    },
+                },
+            ],
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    "status_code, body",
+    [
+        pytest.param(206, b"test", id="range_honored"),
+        pytest.param(200, b"unittest", id="range_ignored"),
+    ],
+)
+def test_batch_download_resume(
+    monkeypatch: pytest.MonkeyPatch,
+    historical_client: Historical,
+    tmp_path: Path,
+    recwarn: pytest.WarningsRecorder,
+    status_code: int,
+    body: bytes,
+) -> None:
+    """
+    Test resuming a partial file appends a 206 response, and restarts the file
+    from the first byte when the server ignores the range and sends a 200.
+    """
+    # Arrange
+    job_id = "GLBX-20220610-5DEFXVTMSM"
+    filename = "glbx-mdp3-20220610.mbo.csv.zst"
+    file_content = b"unittest"
+    _mock_list_files(monkeypatch, historical_client, job_id, filename, file_content)
+
+    partial_path = tmp_path / job_id / filename
+    partial_path.parent.mkdir(parents=True)
+    partial_path.write_bytes(file_content[:4])
+
+    response = MagicMock()
+    response.__enter__.return_value = MagicMock(
+        status_code=status_code,
+        iter_content=MagicMock(return_value=iter([body])),
+    )
+    monkeypatch.setattr(
+        requests,
+        "get",
+        mocked_get := MagicMock(side_effect=[response]),
+    )
+
+    # Act
+    downloaded_files = historical_client.batch.download(
+        job_id=job_id,
+        output_dir=tmp_path,
+        filename_to_download=filename,
+    )
+
+    # Assert
+    assert mocked_get.call_args.kwargs["headers"]["Range"] == "bytes=4-7"
+    assert len(downloaded_files) == 1
+    assert downloaded_files[0].read_bytes() == file_content
+    assert not [w for w in recwarn if issubclass(w.category, BentoWarning)]
+
+
+def test_batch_download_existing_file_failed_checksum_warns(
+    monkeypatch: pytest.MonkeyPatch,
+    historical_client: Historical,
+    tmp_path: Path,
+) -> None:
+    """
+    Test an existing file of the expected size is hashed on every call, and
+    that a corrupt one warns and is left on disk.
+    """
+    # Arrange
+    job_id = "GLBX-20220610-5DEFXVTMSM"
+    filename = "glbx-mdp3-20220610.mbo.csv.zst"
+    file_content = b"unittest"
+    corrupt_content = b"unitTEST"
+    _mock_list_files(monkeypatch, historical_client, job_id, filename, file_content)
+
+    corrupt_path = tmp_path / job_id / filename
+    corrupt_path.parent.mkdir(parents=True)
+    corrupt_path.write_bytes(corrupt_content)
+
+    monkeypatch.setattr(requests, "get", mocked_get := MagicMock())
+
+    # Act, Assert
+    for _ in range(2):
+        with pytest.warns(BentoWarning, match="failed checksum validation"):
+            historical_client.batch.download(
+                job_id=job_id,
+                output_dir=tmp_path,
+                filename_to_download=filename,
+            )
+
+    mocked_get.assert_not_called()
+    assert corrupt_path.read_bytes() == corrupt_content
+
+
+@pytest.mark.parametrize(
+    "corrupt_zip, match",
+    [
+        pytest.param(
+            lambda data: data.replace(b"unittest", b"unitTEST", 1),
+            "failed checksum validation",
+            id="bad_crc",
+        ),
+        pytest.param(
+            lambda data: b"not a zip",
+            "not a valid zip file",
+            id="not_a_zip",
+        ),
+    ],
+)
+def test_batch_download_keep_zip_corrupt_archive_warns(
+    monkeypatch: pytest.MonkeyPatch,
+    historical_client: Historical,
+    tmp_path: Path,
+    corrupt_zip: Callable[[bytes], bytes],
+    match: str,
+) -> None:
+    """
+    Test a corrupt ZIP archive warns and is left on disk when keep_zip is True.
+    """
+    # Arrange
+    stub_zip_path = tmp_path / "stub.zip"
+    with ZipFile(stub_zip_path, mode="w") as stub:
+        stub.writestr("testfile.csv", b"unittest")
+    zip_content = corrupt_zip(stub_zip_path.read_bytes())
+
+    job_id = "GLBX-20220610-5DEFXVTMSM"
+
+    zip_response = MagicMock()
+    zip_response.__enter__.return_value = MagicMock(
+        status_code=200,
+        iter_content=MagicMock(return_value=iter([zip_content])),
+    )
+    monkeypatch.setattr(requests, "get", MagicMock(side_effect=[zip_response]))
+
+    # Act
+    with pytest.warns(BentoWarning, match=match):
+        downloaded_files = historical_client.batch.download(
+            job_id=job_id,
+            output_dir=tmp_path,
+            keep_zip=True,
+        )
+
+    # Assert
+    assert downloaded_files == [tmp_path / job_id / f"{job_id}.zip"]
+    assert downloaded_files[0].read_bytes() == zip_content

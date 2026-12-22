@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.94.0 - Upcoming
+
+#### Enhancements
+- `batch.download()` and `batch.download_async()` now check the archive when
+  `keep_zip=True` and issue a `BentoWarning` if any of its files are corrupt
+
+#### Bug fixes
+- Fixed resuming a partially downloaded batch file when the response to the range
+  request is not `206 Partial Content`. The file is now restarted from the first
+  byte instead of the full response being appended to the partial file
+
 ## 0.93.0 - 2026-12-09
 
 #### Enhancements
