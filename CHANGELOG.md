@@ -5,6 +5,8 @@
 #### Enhancements
 - `batch.download()` and `batch.download_async()` now check the archive when
   `keep_zip=True` and issue a `BentoWarning` if any of its files are corrupt
+- Upgraded `databento-dbn` to 0.79.0:
+  - Added DBN version 4 decoding
 
 #### Bug fixes
 - Fixed resuming a partially downloaded batch file when the response to the range
